@@ -8,8 +8,6 @@ The shape of it is simple. You put in photos, or one sentence. You get a story y
 
 On the sign-in screen, use **Continue with Google** or **Continue with GitHub**. There is no password in the app. Story-time copies your name, your profile picture's address and your verified email from Google or GitHub. You can change the name and upload a different picture under Settings.
 
-**Continue as a guest (dev only)** is for a private test copy. It should not appear on the real site, and the switch that allows it (`ALLOW_ANONYMOUS_SIGNIN`) should be left unset there.
-
 ## Start an experience
 
 On the home page, choose **Start an experience** or **New experience**. You can own up to 20. **Grid** shows each experience as a card; **Calendar** puts them on a calendar across their dates, one bar per experience, with month, week, day and agenda views. Click an experience there for a preview of its latest moments. If you own it, drag it to other dates in the month view; the message that confirms the move has an Undo. An experience with no dates is only in Grid.
@@ -164,7 +162,6 @@ It is a base64 string of 32 random bytes. Generating a second, different value a
 
 Also confirm:
 
-- `ALLOW_ANONYMOUS_SIGNIN` is unset on the production Convex deployment.
 - The R2 bucket in `wrangler.jsonc` is `story-time-media`, bound as `MEDIA`.
 - Invite email is separate. `CF_ACCOUNT_ID`, `CF_EMAIL_TOKEN`, and `EMAIL_FROM` are optional. They do not encrypt photos. Without them, **Create invite** still gives you a link.
 

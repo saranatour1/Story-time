@@ -38,7 +38,7 @@ flowchart LR
 
 ## Auth and who may touch a trip
 
-Sign-in is OAuth only. `convex/auth.ts` wires GitHub and Google and, for a dev build, a guest sign-in that signs up a random username and password (`createGuestUser`). The deployment signs the session tokens itself (`convexAuthProvider()` in `convex/auth.config.ts`), and backend code reads the user with `getAuthUserId`, because a token names a session, not a user. `createGithubUser` and `createGoogleUser` in `convex/model/users.ts` insert a `users` row with the provider's verified email, and `saveOauthProfile` then runs on every sign-in: it fills an empty display name from the provider's name and saves the address of the provider's photo (`imageUrl`). An uploaded image (`imageMediaId`) is shown instead of it. A typed email in Settings is stored and is not a login.
+Sign-in is OAuth only. `convex/auth.ts` wires GitHub and Google. The deployment signs the session tokens itself (`convexAuthProvider()` in `convex/auth.config.ts`), and backend code reads the user with `getAuthUserId`, because a token names a session, not a user. `createGithubUser` and `createGoogleUser` in `convex/model/users.ts` insert a `users` row with the provider's verified email, and `saveOauthProfile` then runs on every sign-in: it fills an empty display name from the provider's name and saves the address of the provider's photo (`imageUrl`). An uploaded image (`imageMediaId`) is shown instead of it. A typed email in Settings is stored and is not a login.
 
 The Convex auth config (`convex/auth.config.ts`) trusts the tokens the deployment signs. `requireUserId` and `requireEventAccess` in `convex/lib/access.ts` are the gate. The signed-in user is the one whose session the token names, read with `getAuthUserId`. A missing trip and a trip you cannot see both throw `Event not found`, so an id cannot be probed.
 
@@ -59,7 +59,7 @@ A share link is not a user. `convex/model/share.ts` `eventFor` hashes the token,
 | `sessions` | Invite grants: user, experience, role, `revokedAt`.                                                                                                                                            |
 | `changes`  | The Activity log. Names the field that changed, not the secret.                                                                                                                                |
 
-Convex components have their own tables: invite tokens (`convex/components/invites`), the email outbox (the `@sarant/cloudflare-email-component` package), three aggregates for counts and byte totals (`convex/lib/aggregates.ts`), plus the auth (core, GitHub, Google, password, username), rate-limiter and MCP (`@convex-dev/mcp`: OAuth clients, consent requests, connections and hashed tokens) components mounted in `convex/convex.config.ts`.
+Convex components have their own tables: invite tokens (`convex/components/invites`), the email outbox (the `@sarant/cloudflare-email-component` package), three aggregates for counts and byte totals (`convex/lib/aggregates.ts`), plus the auth (core, GitHub, Google), rate-limiter and MCP (`@convex-dev/mcp`: OAuth clients, consent requests, connections and hashed tokens) components mounted in `convex/convex.config.ts`.
 
 These tables are still in the schema and are not part of the product. Nothing in the app writes them. `purgeEventData` in `convex/model/events.ts` deletes per-experience rows when a trip is removed. Account-wide `agentTokens` (no `eventId`) stay until that cleanup is done by hand:
 
@@ -196,7 +196,6 @@ Convex deployment (set with the Convex CLI, not committed):
 | `AUTH_GOOGLE_CLIENT_ID`, `AUTH_GOOGLE_CLIENT_SECRET` | yes            | Google sign-in.                                                                                                                 |
 | `ENCRYPTION_MASTER_KEY`                              | yes            | Field encryption and, the same value, R2 SSE-C.                                                                                 |
 | `APP_URL`                                            | for real links | Invite and share links, allowed OAuth redirects. Comma-separated. Unset means `http://localhost:3000` (`convex/lib/appUrl.ts`). |
-| `ALLOW_ANONYMOUS_SIGNIN`                             | no             | The string `true` allows the dev guest button. Leave unset in production.                                                       |
 | `CF_ACCOUNT_ID`, `CF_EMAIL_TOKEN`, `EMAIL_FROM`      | no             | Invite email. Without them, invites are links only.                                                                             |
 
 Worker (`.dev.vars` locally, a secret in production):
@@ -224,7 +223,7 @@ pnpm dev                         # convex dev, and the app on http://localhost:3
 
 `pnpm dev` is `convex dev --start 'vp dev --port 3000'`. `pnpm dev:web` is the app only. `pnpm test` is Vitest. `pnpm typecheck` is `tsc --noEmit`. `pnpm lint` is ESLint. `pnpm build` is `vp build`.
 
-Sign-in needs no keys of its own: the deployment signs session tokens with its own key. Do not set `ALLOW_ANONYMOUS_SIGNIN` on a deployment that other people can reach.
+Sign-in needs no keys of its own: the deployment signs session tokens with its own key.
 
 Other scripts: `pnpm preview` serves the build, `pnpm generate-routes` regenerates `src/routeTree.gen.ts`, `pnpm typegen` regenerates `worker-configuration.d.ts` from `wrangler.jsonc`.
 

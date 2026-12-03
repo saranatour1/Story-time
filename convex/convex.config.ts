@@ -5,8 +5,6 @@ import cloudflareEmail from "@sarant/cloudflare-email-component/convex.config.js
 import invites from "./components/invites/convex.config";
 import github from "@convex-dev/auth/components/github/convex.config.js";
 import google from "@convex-dev/auth/components/google/convex.config.js";
-import authPassword from "@convex-dev/auth/components/password/convex.config.js";
-import authUsername from "@convex-dev/auth/components/username/convex.config.js";
 import rateLimiter from "@convex-dev/rate-limiter/convex.config";
 import aggregate from "@convex-dev/aggregate/convex.config";
 import mcp from "@convex-dev/mcp/convex.config.js";
@@ -15,7 +13,6 @@ const app = defineApp({
   env: {
     ENCRYPTION_MASTER_KEY: v.string(),
     APP_URL: v.optional(v.string()),
-    ALLOW_ANONYMOUS_SIGNIN: v.optional(v.string()),
     AUTH_GITHUB_CLIENT_ID: v.string(),
     AUTH_GITHUB_CLIENT_SECRET: v.string(),
     AUTH_GOOGLE_CLIENT_ID: v.string(),
@@ -43,9 +40,6 @@ app.use(google, {
     CLIENT_SECRET: app.env.AUTH_GOOGLE_CLIENT_SECRET,
   },
 });
-
-app.use(authPassword);
-app.use(authUsername);
 
 app.use(cloudflareEmail);
 app.use(invites);

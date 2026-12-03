@@ -1,7 +1,6 @@
 import { cn } from "cn";
 import { useConvexAuth } from "convex/react";
 import { ConvexError } from "convex/values";
-import { useSignUpWithUsernamePassword } from "@convex-dev/auth/methods/username-password/react";
 import { useSignInWithGithub } from "@convex-dev/auth/methods/github/react";
 import { useSignInWithGoogle } from "@convex-dev/auth/methods/google/react";
 import { type OauthFlowError, useOauth } from "@convex-dev/auth/methods/oauth/react";
@@ -118,34 +117,11 @@ export const SignInButtons = ({
           Continue with GitHub
         </Button>
       </div>
-      {import.meta.env.DEV && (
-        <DevGuestSignIn className={prominent ? "self-start" : "self-center"} />
-      )}
       {showError && flowError !== null && (
         <p role="alert" className={cn("text-sm text-destructive", !prominent && "text-center")}>
           {flowErrorText(flowError)}
         </p>
       )}
     </div>
-  );
-};
-
-const DevGuestSignIn = ({ className }: { className?: string }) => {
-  const { signUp, pending } = useSignUpWithUsernamePassword(authApi);
-  return (
-    <button
-      type="button"
-      className={cn(
-        "text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline",
-        className,
-      )}
-      disabled={pending}
-      onClick={() => {
-        const id = crypto.randomUUID();
-        void signUp({ username: `guest-${id}`, password: `${id}-${crypto.randomUUID()}` });
-      }}
-    >
-      Continue as a guest (dev only)
-    </button>
   );
 };

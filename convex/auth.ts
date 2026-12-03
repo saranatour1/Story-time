@@ -2,7 +2,6 @@ import { components, internal } from "./_generated/api";
 import { setupConvexAuth } from "@convex-dev/auth/server";
 import { setupGithub } from "@convex-dev/auth/methods/github/server";
 import { setupGoogle } from "@convex-dev/auth/methods/google/server";
-import { setupUsernamePassword } from "@convex-dev/auth/methods/username-password/server";
 import { appOrigins } from "./lib/appUrl";
 
 const DAY_SECONDS = 24 * 60 * 60;
@@ -32,8 +31,3 @@ export const { startSignInWithGoogle, completeSignInWithGoogle } = setupGoogle(c
   createUser: internal.model.users.createGoogleUser,
   onSignIn: internal.model.users.saveOauthProfile,
 });
-
-export const { signUpWithUsernamePassword } = setupUsernamePassword(core, {
-  component: components.authPassword,
-  usernameComponent: components.authUsername,
-}).attachUserCallbacks({ createUser: internal.model.users.createGuestUser });

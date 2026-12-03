@@ -1,6 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
-import { env, internalMutation, type MutationCtx, mutation, query } from "../_generated/server";
+import { internalMutation, type MutationCtx, mutation, query } from "../_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { vGithubProfile } from "@convex-dev/auth/methods/github/server";
 import { vGoogleProfile } from "@convex-dev/auth/methods/google/server";
@@ -9,7 +9,6 @@ import { getUserId, requireUserId } from "../lib/access";
 import { MAX_EVENTS_PER_USER, MAX_LIVE_UPLOAD_BYTES } from "../lib/limits";
 import { rateLimiter } from "../lib/rateLimit";
 import { liveUploadBytes } from "./media";
-import { appOrigins } from "../lib/appUrl";
 import { invalid } from "../lib/blocks";
 import { emailKeyFor } from "../lib/crypto";
 import { emailConfigured, issueEmailCheck } from "../lib/emailAddress";
@@ -102,21 +101,6 @@ export const block = internalMutation({
         : { blockedAt: Date.now(), blockedReason: args.reason },
     );
     return null;
-  },
-});
-
-export const createGuestUser = internalMutation({
-  args: { method: v.object({ name: v.literal("usernamePassword"), profile: v.object({}) }) },
-  returns: v.id("users"),
-  handler: async (ctx) => {
-    const localOnly = appOrigins().every((origin) => {
-      const host = new URL(origin).hostname;
-      return host === "localhost" || host === "127.0.0.1";
-    });
-    if (env.ALLOW_ANONYMOUS_SIGNIN !== "true" || !localOnly) {
-      throw new ConvexError("Guest sign-in is disabled.");
-    }
-    return await ctx.db.insert("users", {});
   },
 });
 
