@@ -5,8 +5,8 @@ import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import { AGGREGATES } from "../lib/aggregates";
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 import { api, internal } from "../_generated/api";
-import type { Id } from "../_generated/dataModel";
 import schema from "../schema";
+import { signedIn, signInAs } from "./session.helper";
 
 const modules = import.meta.glob(["../**/*.ts", "../**/*.js", "!../**/*.test.ts"]);
 
@@ -20,8 +20,8 @@ const setup = async () => {
   for (const name of AGGREGATES) aggregateTest.register(t, name);
   const make = () => t.run((ctx) => ctx.db.insert("users", {}));
   const [aId, bId] = [await make(), await make()];
-  const as = (id: Id<"users">) => t.withIdentity({ subject: id });
-  return { t, a: as(aId), b: as(bId), aId };
+  const as = signInAs(t);
+  return { t, a: await as(aId), b: await as(bId), aId };
 };
 
 describe("profile fields", () => {
@@ -173,9 +173,7 @@ describe("profile images", () => {
 
   test("only you and people who share an experience can view it", async () => {
     const { t, a, b, aId } = await setup();
-    const stranger = t.withIdentity({
-      subject: await t.run((ctx) => ctx.db.insert("users", {})),
-    });
+    const stranger = await signedIn(t, await t.run((ctx) => ctx.db.insert("users", {})));
     const mediaId = await avatar(a);
     await a.mutation(api.api.media.setAvatar, { mediaId });
 
@@ -236,9 +234,8 @@ describe("oauth contact email", () => {
     rateLimiterTest.register(t);
     for (const name of AGGREGATES) aggregateTest.register(t, name);
     const githubId = await t.mutation(internal.model.users.createGithubUser, {
-      provider: {
+      method: {
         name: "github",
-        accountId: "gh-1",
         profile: {
           id: "gh-1",
           login: "sara",
@@ -253,9 +250,8 @@ describe("oauth contact email", () => {
     expect(github).toMatchObject({ email: "sara@example.com", emailVerified: true });
 
     const googleId = await t.mutation(internal.model.users.createGoogleUser, {
-      provider: {
+      method: {
         name: "google",
-        accountId: "g-1",
         profile: {
           id: "g-1",
           email: "Ada@Example.com",
@@ -274,23 +270,21 @@ describe("oauth contact email", () => {
     rateLimiterTest.register(t);
     for (const name of AGGREGATES) aggregateTest.register(t, name);
     const unverified = await t.mutation(internal.model.users.createGithubUser, {
-      provider: {
+      method: {
         name: "github",
-        accountId: "gh-2",
         profile: { id: "gh-2", login: "nope", email: "nope@example.com", emailVerified: false },
       },
     });
     expect((await t.run((ctx) => ctx.db.get("users", unverified)))?.email).toBeUndefined();
 
     const missing = await t.mutation(internal.model.users.createGoogleUser, {
-      provider: { name: "google", accountId: "g-2", profile: { id: "g-2", emailVerified: true } },
+      method: { name: "google", profile: { id: "g-2", emailVerified: true } },
     });
     expect((await t.run((ctx) => ctx.db.get("users", missing)))?.email).toBeUndefined();
 
     const bad = await t.mutation(internal.model.users.createGoogleUser, {
-      provider: {
+      method: {
         name: "google",
-        accountId: "g-3",
         profile: { id: "g-3", email: "not-an-email", emailVerified: true },
       },
     });
@@ -305,9 +299,8 @@ describe("oauth contact email", () => {
       t.run((ctx) => ctx.db.insert("users", { email, emailVerified }));
     const github = (email: string, emailVerified: boolean) =>
       t.mutation(internal.model.users.createGithubUser, {
-        provider: {
+        method: {
           name: "github",
-          accountId: "gh-9",
           profile: { id: "gh-9", login: "someone", email, emailVerified },
         },
       });
@@ -321,8 +314,8 @@ describe("oauth contact email", () => {
       await person("sam@example.com", true),
       await person("sam@example.com", true),
     ];
-    const signedIn = await github("sam@example.com", true);
-    expect([sam, samToo]).not.toContain(signedIn);
+    const returning = await github("sam@example.com", true);
+    expect([sam, samToo]).not.toContain(returning);
   });
 });
 
@@ -331,39 +324,38 @@ describe("oauth contact email", () => {
 describe("name and photo from sign-in", () => {
   const github = (name: string | undefined, avatarUrl: string | undefined) => ({
     name: "github" as const,
-    accountId: "gh-1",
     profile: { id: "gh-1", login: "sara", name, emailVerified: false, avatarUrl },
   });
   const google = (name: string | undefined, picture: string | undefined) => ({
     name: "google" as const,
-    accountId: "g-1",
     profile: { id: "g-1", name, emailVerified: false, picture },
   });
 
   test("a new GitHub or Google sign-up ends up with the provider's name and photo", async () => {
     const { t } = await setup();
     const sara = github("Sara Natour", "https://avatars.githubusercontent.com/u/1?v=4");
-    const saraId = await t.mutation(internal.model.users.createGithubUser, { provider: sara });
-    await t.mutation(internal.model.users.saveOauthProfile, { provider: sara, userId: saraId });
-    expect(
-      await t.withIdentity({ subject: saraId }).query(api.api.users.getCurrentUser, {}),
-    ).toMatchObject({
-      displayName: "Sara Natour",
-      imageUrl: "https://avatars.githubusercontent.com/u/1?v=4",
-    });
+    const saraId = await t.mutation(internal.model.users.createGithubUser, { method: sara });
+    await t.mutation(internal.model.users.saveOauthProfile, { method: sara, userId: saraId });
+    expect(await (await signedIn(t, saraId)).query(api.api.users.getCurrentUser, {})).toMatchObject(
+      {
+        displayName: "Sara Natour",
+        imageUrl: "https://avatars.githubusercontent.com/u/1?v=4",
+      },
+    );
 
     const ada = google(" Ada ", "https://lh3.googleusercontent.com/a/ada");
-    const adaId = await t.mutation(internal.model.users.createGoogleUser, { provider: ada });
-    await t.mutation(internal.model.users.saveOauthProfile, { provider: ada, userId: adaId });
-    expect(
-      await t.withIdentity({ subject: adaId }).query(api.api.users.getCurrentUser, {}),
-    ).toMatchObject({ displayName: "Ada", imageUrl: "https://lh3.googleusercontent.com/a/ada" });
+    const adaId = await t.mutation(internal.model.users.createGoogleUser, { method: ada });
+    await t.mutation(internal.model.users.saveOauthProfile, { method: ada, userId: adaId });
+    expect(await (await signedIn(t, adaId)).query(api.api.users.getCurrentUser, {})).toMatchObject({
+      displayName: "Ada",
+      imageUrl: "https://lh3.googleusercontent.com/a/ada",
+    });
   });
 
   test("an account from before fills in on its next sign-in, and a typed name is kept", async () => {
     const { t, a, aId } = await setup();
-    const signIn = (provider: ReturnType<typeof github> | ReturnType<typeof google>) =>
-      t.mutation(internal.model.users.saveOauthProfile, { provider, userId: aId });
+    const signIn = (method: ReturnType<typeof github> | ReturnType<typeof google>) =>
+      t.mutation(internal.model.users.saveOauthProfile, { method, userId: aId });
 
     await signIn(github("Sara", "https://example.com/1.png"));
     expect(await a.query(api.api.users.getCurrentUser, {})).toMatchObject({
@@ -390,7 +382,7 @@ describe("name and photo from sign-in", () => {
     const { t, a, aId } = await setup();
     for (const name of ["x".repeat(61), "   ", undefined]) {
       await t.mutation(internal.model.users.saveOauthProfile, {
-        provider: google(name, "http://example.com/p.png"),
+        method: google(name, "http://example.com/p.png"),
         userId: aId,
       });
     }
@@ -408,7 +400,7 @@ describe("name and photo from sign-in", () => {
     await a.mutation(api.api.media.confirmUpload, { mediaId });
     await a.mutation(api.api.media.setAvatar, { mediaId });
     await t.mutation(internal.model.users.saveOauthProfile, {
-      provider: github("Sara", "https://example.com/1.png"),
+      method: github("Sara", "https://example.com/1.png"),
       userId: aId,
     });
     expect(await a.query(api.api.users.getCurrentUser, {})).toMatchObject({

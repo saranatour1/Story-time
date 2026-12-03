@@ -6,11 +6,11 @@ import { AGGREGATES } from "../lib/aggregates";
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import type { FunctionReturnType } from "convex/server";
 import { api, internal } from "../_generated/api";
-import type { Id } from "../_generated/dataModel";
 import cloudflareEmailTest from "@sarant/cloudflare-email-component/test";
 import invitesSchema from "../components/invites/schema";
 import schema from "../schema";
 import { INVITE_EMAILS_PER_DAY, MAX_WAITING_INVITES } from "../lib/limits";
+import { signInAs } from "./session.helper";
 
 const modules = import.meta.glob(["../**/*.ts", "../**/*.js", "!../**/*.test.ts"]);
 const invitesModules = import.meta.glob([
@@ -32,10 +32,10 @@ const setup = async () => {
   cloudflareEmailTest.register(t);
   const make = () => t.run((ctx) => ctx.db.insert("users", {}));
   const [ownerId, guestId] = [await make(), await make()];
-  const as = (id: Id<"users">) => t.withIdentity({ subject: id });
-  const owner = as(ownerId);
+  const as = signInAs(t);
+  const owner = await as(ownerId);
   const eventId = await owner.mutation(api.api.events.createDraft, {});
-  return { t, owner, guest: as(guestId), guestId, eventId };
+  return { t, owner, guest: await as(guestId), guestId, eventId };
 };
 
 const tokenOf = (link: string) => link.split("/invite#")[1]!;

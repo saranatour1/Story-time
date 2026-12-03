@@ -10,6 +10,7 @@ import cloudflareEmailTest from "@sarant/cloudflare-email-component/test";
 import invitesSchema from "../components/invites/schema";
 import schema from "../schema";
 import { MAX_EVENTS_PER_USER } from "../lib/limits";
+import { signInAs } from "./session.helper";
 
 const modules = import.meta.glob(["../**/*.ts", "../**/*.js", "!../**/*.test.ts"]);
 const invitesModules = import.meta.glob([
@@ -31,13 +32,13 @@ const setup = async () => {
   cloudflareEmailTest.register(t);
   const make = () => t.run((ctx) => ctx.db.insert("users", {}));
   const [ownerId, friendId] = [await make(), await make()];
-  const as = (id: Id<"users">) => t.withIdentity({ subject: id });
-  const owner = as(ownerId);
+  const as = signInAs(t);
+  const owner = await as(ownerId);
   const eventId = await owner.mutation(api.api.events.createDraft, {});
   await t.run((ctx) =>
     ctx.db.insert("sessions", { eventId, userId: friendId, grantedBy: ownerId, role: "viewer" }),
   );
-  return { t, owner, ownerId, friend: as(friendId), eventId };
+  return { t, owner, ownerId, friend: await as(friendId), eventId };
 };
 
 const fill = async (owner: Awaited<ReturnType<typeof setup>>["owner"], eventId: Id<"events">) => {

@@ -16,9 +16,9 @@ import {
   type RawPlan,
 } from "../model/ai/command";
 import { api, internal } from "../_generated/api";
-import type { Id } from "../_generated/dataModel";
 import { rateLimiter } from "../lib/rateLimit";
 import schema from "../schema";
+import { signInAs } from "./session.helper";
 
 const modules = import.meta.glob(["../**/*.ts", "../**/*.js", "!../**/*.test.ts"]);
 
@@ -36,8 +36,8 @@ const setup = async () => {
   for (const name of AGGREGATES) aggregateTest.register(t, name);
   const make = () => t.run((ctx) => ctx.db.insert("users", {}));
   const [ownerId, helperId, viewerId] = [await make(), await make(), await make()];
-  const as = (id: Id<"users">) => t.withIdentity({ subject: id });
-  const owner = as(ownerId);
+  const as = signInAs(t);
+  const owner = await as(ownerId);
   const eventId = await owner.mutation(api.api.events.createDraft, {});
   await t.run((ctx) =>
     ctx.db.insert("sessions", {
@@ -60,7 +60,7 @@ const setup = async () => {
     stops: [{ place: "Istanbul", blocks: [{ type: "note", text: "Layover" }] }],
     labels: ["travel"],
   });
-  const helper = as(helperId);
+  const helper = await as(helperId);
   const theirs = await helper.mutation(api.api.moments.create, {
     eventId,
     startsAt: FLIGHT + 24 * 3_600_000,
@@ -76,7 +76,7 @@ const setup = async () => {
     helperId,
     owner,
     helper,
-    viewer: as(viewerId),
+    viewer: await as(viewerId),
     flight,
     theirs,
     list,

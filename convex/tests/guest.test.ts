@@ -8,37 +8,35 @@ import { internal } from "../_generated/api";
 import schema from "../schema";
 
 const modules = import.meta.glob(["../**/*.ts", "../**/*.js", "!../**/*.test.ts"]);
-const args = {
-  provider: { name: "anonymous" as const, accountId: "a", profile: {} },
-};
+const args = { method: { name: "usernamePassword" as const, profile: {} } };
 
 afterEach(() => {
   delete process.env.ALLOW_ANONYMOUS_SIGNIN;
   delete process.env.APP_URL;
 });
 
-test("anonymous sign-up is rejected unless the deployment allows it", async () => {
+test("guest sign-up is rejected unless the deployment allows it", async () => {
   const t = convexTest(schema, modules);
   rateLimiterTest.register(t);
   for (const name of AGGREGATES) aggregateTest.register(t, name);
-  await expect(t.mutation(internal.model.users.createAnonymousUser, args)).rejects.toThrow(
-    "Anonymous sign-in is disabled.",
+  await expect(t.mutation(internal.model.users.createGuestUser, args)).rejects.toThrow(
+    "Guest sign-in is disabled.",
   );
 
   process.env.ALLOW_ANONYMOUS_SIGNIN = "true";
-  await expect(t.mutation(internal.model.users.createAnonymousUser, args)).resolves.toBeTruthy();
+  await expect(t.mutation(internal.model.users.createGuestUser, args)).resolves.toBeTruthy();
 });
 
-test("anonymous sign-up needs every app origin to be local, not just the flag", async () => {
+test("guest sign-up needs every app origin to be local, not just the flag", async () => {
   const t = convexTest(schema, modules);
   rateLimiterTest.register(t);
   for (const name of AGGREGATES) aggregateTest.register(t, name);
   process.env.ALLOW_ANONYMOUS_SIGNIN = "true";
   process.env.APP_URL = "https://story.example.com";
-  await expect(t.mutation(internal.model.users.createAnonymousUser, args)).rejects.toThrow(
-    "Anonymous sign-in is disabled.",
+  await expect(t.mutation(internal.model.users.createGuestUser, args)).rejects.toThrow(
+    "Guest sign-in is disabled.",
   );
 
   process.env.APP_URL = "http://localhost:3000, http://127.0.0.1:5173";
-  await expect(t.mutation(internal.model.users.createAnonymousUser, args)).resolves.toBeTruthy();
+  await expect(t.mutation(internal.model.users.createGuestUser, args)).resolves.toBeTruthy();
 });

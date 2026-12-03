@@ -5,10 +5,10 @@ import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import { AGGREGATES } from "../lib/aggregates";
 import { beforeAll, describe, expect, test, vi } from "vite-plus/test";
 import { api, internal } from "../_generated/api";
-import type { Id } from "../_generated/dataModel";
 import cloudflareEmailTest from "@sarant/cloudflare-email-component/test";
 import invitesSchema from "../components/invites/schema";
 import schema from "../schema";
+import { signInAs } from "./session.helper";
 
 const modules = import.meta.glob(["../**/*.ts", "../**/*.js", "!../**/*.test.ts"]);
 const invitesModules = import.meta.glob([
@@ -30,10 +30,10 @@ const setup = async () => {
   t.registerComponent("invites", invitesSchema, invitesModules);
   const make = () => t.run((ctx) => ctx.db.insert("users", {}));
   const [aId, bId] = [await make(), await make()];
-  const as = (id: Id<"users">) => t.withIdentity({ subject: id });
-  const a = as(aId);
+  const as = signInAs(t);
+  const a = await as(aId);
   const eventId = await a.mutation(api.api.events.createDraft, {});
-  return { t, aId, bId, a, b: as(bId), eventId };
+  return { t, aId, bId, a, b: await as(bId), eventId };
 };
 
 type Mail = { to?: string; reply_to?: string; subject?: string; html?: string; text?: string };

@@ -51,7 +51,7 @@ Share and invite links keep their form so old links never break.
 Two different things share the word "Convex":
 
 - **Provisioning identity** is Convex's OAuth for third-party apps. It gives the front door a token to manage a person's Convex team or project. It is not a login for the people using their app.
-- **App sign-in** stays what it is today: Convex Auth on the deployment, with GitHub and Google. In BYO each deployment runs its own, with its own `AUTH_PRIVATE_KEY`, `AUTH_JWKS` and its own GitHub and Google OAuth apps. The callbacks are `https://<name>.convex.site/oauth/{github,google}/callback`. `convex.config.ts` already reads all of these from env, so no code changes.
+- **App sign-in** stays what it is today: Convex Auth on the deployment, with GitHub and Google. In BYO each deployment runs its own, which signs its own session tokens, with its own GitHub and Google OAuth apps. The callbacks are `https://<name>.convex.site/oauth/{github,google}/callback`. `convex.config.ts` already reads all of these from env, so no code changes.
 
 Invitees to a BYO story create an account on the owner's deployment, and the app should tell them so.
 
