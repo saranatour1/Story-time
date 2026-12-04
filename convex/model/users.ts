@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
-import { env, internalMutation, type MutationCtx, mutation, query } from "../_generated/server";
+import { internalMutation, type MutationCtx, mutation, query } from "../_generated/server";
+import { getAuthUserId } from "@convex-dev/auth/server";
 import { vGithubProfile } from "@convex-dev/auth/methods/github/server";
 import { vGoogleProfile } from "@convex-dev/auth/methods/google/server";
 import { calculateRateLimit, DAY } from "@convex-dev/rate-limiter";
@@ -8,7 +9,6 @@ import { getUserId, requireUserId } from "../lib/access";
 import { MAX_EVENTS_PER_USER, MAX_LIVE_UPLOAD_BYTES } from "../lib/limits";
 import { rateLimiter } from "../lib/rateLimit";
 import { liveUploadBytes } from "./media";
-import { appOrigins } from "../lib/appUrl";
 import { invalid } from "../lib/blocks";
 import { emailKeyFor } from "../lib/crypto";
 import { emailConfigured, issueEmailCheck } from "../lib/emailAddress";
@@ -48,30 +48,22 @@ const userFor = async (ctx: MutationCtx, email: string | undefined): Promise<Id<
   return await ctx.db.insert("users", email === undefined ? {} : { email, emailVerified: true });
 };
 
-const vGithub = v.object({
-  name: v.literal("github"),
-  accountId: v.string(),
-  profile: vGithubProfile,
-});
-const vGoogle = v.object({
-  name: v.literal("google"),
-  accountId: v.string(),
-  profile: vGoogleProfile,
-});
+const vGithub = v.object({ name: v.literal("github"), profile: vGithubProfile });
+const vGoogle = v.object({ name: v.literal("google"), profile: vGoogleProfile });
 
 export const createGithubUser = internalMutation({
-  args: { provider: vGithub },
+  args: { method: vGithub },
   returns: v.id("users"),
   handler: async (ctx, args) => {
-    return await userFor(ctx, oauthEmail(args.provider.profile));
+    return await userFor(ctx, oauthEmail(args.method.profile));
   },
 });
 
 export const createGoogleUser = internalMutation({
-  args: { provider: vGoogle },
+  args: { method: vGoogle },
   returns: v.id("users"),
   handler: async (ctx, args) => {
-    return await userFor(ctx, oauthEmail(args.provider.profile));
+    return await userFor(ctx, oauthEmail(args.method.profile));
   },
 });
 
@@ -80,14 +72,13 @@ export const createGoogleUser = internalMutation({
 // provider's name fills an empty display name and never replaces one. Its
 // photo is kept as of the latest sign-in.
 export const saveOauthProfile = internalMutation({
-  args: { provider: v.union(vGithub, vGoogle), userId: v.id("users") },
+  args: { method: v.union(vGithub, vGoogle), userId: v.id("users") },
   returns: v.null(),
-  handler: async (ctx, { provider, userId }) => {
+  handler: async (ctx, { method, userId }) => {
     const user = await ctx.db.get("users", userId);
     if (user === null) return null;
-    const name = provider.profile.name?.trim();
-    const photo =
-      provider.name === "github" ? provider.profile.avatarUrl : provider.profile.picture;
+    const name = method.profile.name?.trim();
+    const photo = method.name === "github" ? method.profile.avatarUrl : method.profile.picture;
     await ctx.db.patch("users", userId, {
       displayName:
         user.displayName ??
@@ -113,33 +104,10 @@ export const block = internalMutation({
   },
 });
 
-export const createAnonymousUser = internalMutation({
-  args: {
-    provider: v.object({
-      name: v.literal("anonymous"),
-      accountId: v.string(),
-      profile: v.object({}),
-    }),
-  },
-  returns: v.id("users"),
-  handler: async (ctx) => {
-    const localOnly = appOrigins().every((origin) => {
-      const host = new URL(origin).hostname;
-      return host === "localhost" || host === "127.0.0.1";
-    });
-    if (env.ALLOW_ANONYMOUS_SIGNIN !== "true" || !localOnly) {
-      throw new ConvexError("Anonymous sign-in is disabled.");
-    }
-    return await ctx.db.insert("users", {});
-  },
-});
-
 const getCurrentUser = query({
   args: {},
   handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (identity === null) return null;
-    const userId = ctx.db.normalizeId("users", identity.subject);
+    const userId = await getAuthUserId(ctx);
     if (userId === null) return null;
     const user = await ctx.db.get("users", userId);
     if (user === null || user.blockedAt !== undefined) return null;

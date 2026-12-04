@@ -1,4 +1,5 @@
 import { McpServer, tool } from "@convex-dev/mcp";
+import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v, type Infer } from "convex/values";
 import { components, internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
@@ -557,7 +558,8 @@ export const mcp: McpServer = new McpServer(components.mcp, {
   },
 });
 
-// In this app the signed-in subject is the users table id, from one issuer.
+// The component types ctx as { auth } but calls this from its own queries and
+// mutations, which can also run the session lookup getAuthUserId needs.
 export const mcpApi = mcp.api({
-  getUserId: async (ctx) => (await ctx.auth.getUserIdentity())?.subject ?? null,
+  getUserId: (ctx) => getAuthUserId(ctx as QueryCtx),
 });

@@ -41,7 +41,7 @@ for callers in `api/`, without losing jump-to-definition.
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
 | The app reading (`src/`) | `useQuery(queries.moments.list({ eventId }))`, with `useQuery` from `@tanstack/react-query` and `queries` from `@/lib/queries` | not reachable                               |
 | The app writing (`src/`) | `useMutation(api.moments.create)`, with `api` from `@/lib/api`                                                                 | not reachable                               |
-| Sign-in (`src/`)         | `authApi.signInAnonymously`, from `@/lib/api`                                                                                  |                                             |
+| Sign-in (`src/`)         | `authApi.startSignInWithGithub`, from `@/lib/api`                                                                              |                                             |
 | Backend code and tests   | `api.api.moments.list` (from `_generated/api`)                                                                                 | `internal.model.media.sweepReservedUploads` |
 
 `@/lib/api` is `api.api` from `_generated/api`, so the app never spells out the

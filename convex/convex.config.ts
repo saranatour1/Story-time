@@ -5,18 +5,14 @@ import cloudflareEmail from "@sarant/cloudflare-email-component/convex.config.js
 import invites from "./components/invites/convex.config";
 import github from "@convex-dev/auth/components/github/convex.config.js";
 import google from "@convex-dev/auth/components/google/convex.config.js";
-import authAnonymous from "@convex-dev/auth/components/anonymous/convex.config.js";
 import rateLimiter from "@convex-dev/rate-limiter/convex.config";
 import aggregate from "@convex-dev/aggregate/convex.config";
 import mcp from "@convex-dev/mcp/convex.config.js";
 
 const app = defineApp({
   env: {
-    AUTH_PRIVATE_KEY: v.string(),
-    AUTH_JWKS: v.string(),
     ENCRYPTION_MASTER_KEY: v.string(),
     APP_URL: v.optional(v.string()),
-    ALLOW_ANONYMOUS_SIGNIN: v.optional(v.string()),
     AUTH_GITHUB_CLIENT_ID: v.string(),
     AUTH_GITHUB_CLIENT_SECRET: v.string(),
     AUTH_GOOGLE_CLIENT_ID: v.string(),
@@ -27,13 +23,7 @@ const app = defineApp({
   },
 });
 
-app.use(auth, {
-  httpPrefix: "/auth",
-  env: {
-    AUTH_PRIVATE_KEY: app.env.AUTH_PRIVATE_KEY,
-    AUTH_JWKS: app.env.AUTH_JWKS,
-  },
-});
+app.use(auth);
 
 app.use(github, {
   httpPrefix: "/oauth/github",
@@ -50,8 +40,6 @@ app.use(google, {
     CLIENT_SECRET: app.env.AUTH_GOOGLE_CLIENT_SECRET,
   },
 });
-
-app.use(authAnonymous);
 
 app.use(cloudflareEmail);
 app.use(invites);

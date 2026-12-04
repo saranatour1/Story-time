@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { getServiceToken } from "convex/server";
 import { z } from "zod";
 import { action } from "../../_generated/server";
+import { getActionUserId } from "../../lib/access";
 import { MAX_COMMAND_CHARS, MAX_VOICE_BYTES } from "../../lib/limits";
 import { AI_LIMIT_MESSAGE, creditAi, takeAi } from "../../lib/rateLimit";
 import { TRANSCRIPTION_MODEL } from "../../lib/ai/models";
@@ -35,8 +36,8 @@ export const readTranscript = (body: unknown): string | undefined => {
 const transcribe = action({
   args: { audio: v.bytes(), format: v.string() },
   handler: async (ctx, args): Promise<string> => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (identity === null)
+    const userId = await getActionUserId(ctx);
+    if (userId === null)
       throw new ConvexError({ code: "UNAUTHENTICATED", message: "Sign in to use your voice." });
     if (!isFormat(args.format)) {
       throw new ConvexError({
@@ -52,7 +53,7 @@ const transcribe = action({
         message: "That recording is too long. Keep it under a minute.",
       });
     }
-    if (!(await takeAi(ctx, identity.subject))) {
+    if (!(await takeAi(ctx, userId))) {
       throw new ConvexError({
         code: "RATE_LIMITED",
         message: `${AI_LIMIT_MESSAGE} You can still type it.`,
@@ -75,7 +76,7 @@ const transcribe = action({
     }).catch(() => undefined);
     if (!res?.ok) {
       console.warn(`Transcription failed with status ${res?.status ?? "none"}`);
-      await creditAi(ctx, identity.subject);
+      await creditAi(ctx, userId);
       throw new ConvexError({
         code: "AI_UNAVAILABLE",
         message: "I couldn't make that out just now. Try again, or type it.",

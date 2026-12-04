@@ -14,6 +14,7 @@ import {
   MOMENT_LIMIT,
 } from "../lib/limits";
 import schema from "../schema";
+import { signedIn, signInAs } from "./session.helper";
 
 const modules = import.meta.glob(["../**/*.ts", "../**/*.js", "!../**/*.test.ts"]);
 
@@ -27,8 +28,8 @@ const setup = async () => {
   for (const name of AGGREGATES) aggregateTest.register(t, name);
   const make = () => t.run((ctx) => ctx.db.insert("users", {}));
   const [ownerId, friendId] = [await make(), await make()];
-  const as = (id: Id<"users">) => t.withIdentity({ subject: id });
-  return { t, ownerId, friendId, owner: as(ownerId), friend: as(friendId) };
+  const as = signInAs(t);
+  return { t, ownerId, friendId, owner: await as(ownerId), friend: await as(friendId) };
 };
 
 const note = (text: string) => [{ type: "note" as const, text }];
@@ -216,7 +217,7 @@ describe("access and revoke", () => {
       ctx.db.insert("sessions", { eventId, userId: friendId, grantedBy: ownerId, role: "viewer" }),
     );
     const strangerId = await t.run((ctx) => ctx.db.insert("users", {}));
-    const stranger = t.withIdentity({ subject: strangerId });
+    const stranger = await signedIn(t, strangerId);
     const missing = await t.run(async (ctx) => {
       const id = await ctx.db.insert("sessions", {
         eventId,

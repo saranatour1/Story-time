@@ -1,6 +1,7 @@
+import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import type { MutationCtx, QueryCtx } from "../_generated/server";
+import type { ActionCtx, MutationCtx, QueryCtx } from "../_generated/server";
 
 type Ctx = QueryCtx | MutationCtx;
 export type EventRole = "owner" | "contributor" | "viewer";
@@ -8,10 +9,14 @@ export type EventRole = "owner" | "contributor" | "viewer";
 const RANK: Record<EventRole, number> = { viewer: 0, contributor: 1, owner: 2 };
 
 export const getUserId = async (ctx: Ctx): Promise<Id<"users"> | null> => {
-  const identity = await ctx.auth.getUserIdentity();
-  if (identity === null) return null;
-  const userId = ctx.db.normalizeId("users", identity.subject);
+  const userId = await getAuthUserId(ctx);
   return userId === null || (await isBlocked(ctx, userId)) ? null : userId;
+};
+
+// getAuthUserId types its ctx as a query's, whose runQuery also takes
+// transaction limits. Its one session lookup runs the same from an action.
+export const getActionUserId = (ctx: ActionCtx): Promise<Id<"users"> | null> => {
+  return getAuthUserId({ auth: ctx.auth, runQuery: ctx.runQuery as QueryCtx["runQuery"] });
 };
 
 export const isBlocked = async (ctx: Ctx, userId: Id<"users">): Promise<boolean> => {
