@@ -8,6 +8,7 @@ import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import schema from "../schema";
 import { MOMENT_LIMIT } from "../lib/limits";
+import { signInAs } from "./session.helper";
 
 const modules = import.meta.glob(["../**/*.ts", "../**/*.js", "!../**/*.test.ts"]);
 
@@ -24,8 +25,8 @@ const setup = async () => {
   for (const name of AGGREGATES) aggregateTest.register(t, name);
   const make = () => t.run((ctx) => ctx.db.insert("users", {}));
   const [ownerId, helperId, viewerId] = [await make(), await make(), await make()];
-  const as = (id: Id<"users">) => t.withIdentity({ subject: id });
-  const owner = as(ownerId);
+  const as = signInAs(t);
+  const owner = await as(ownerId);
   const eventId = await owner.mutation(api.api.events.createDraft, {});
   await t.run((ctx) =>
     ctx.db.insert("sessions", {
@@ -38,7 +39,15 @@ const setup = async () => {
   await t.run((ctx) =>
     ctx.db.insert("sessions", { eventId, userId: viewerId, grantedBy: ownerId, role: "viewer" }),
   );
-  return { t, eventId, owner, ownerId, helper: as(helperId), helperId, viewer: as(viewerId) };
+  return {
+    t,
+    eventId,
+    owner,
+    ownerId,
+    helper: await as(helperId),
+    helperId,
+    viewer: await as(viewerId),
+  };
 };
 
 type Caller = Awaited<ReturnType<typeof setup>>["owner"];

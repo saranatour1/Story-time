@@ -8,6 +8,7 @@ import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { AGGREGATES } from "../lib/aggregates";
 import schema from "../schema";
+import { signInAs } from "./session.helper";
 
 const modules = import.meta.glob(["../**/*.ts", "../**/*.js", "!../**/*.test.ts"]);
 
@@ -25,8 +26,8 @@ const setup = async () => {
   cloudflareEmailTest.register(t);
   const make = () => t.run((ctx) => ctx.db.insert("users", {}));
   const [ownerId, helperId, viewerId] = [await make(), await make(), await make()];
-  const as = (id: Id<"users">) => t.withIdentity({ subject: id });
-  const owner = as(ownerId);
+  const as = signInAs(t);
+  const owner = await as(ownerId);
   const eventId = await owner.mutation(api.api.events.createDraft, {});
   for (const [userId, role] of [
     [helperId, "contributor"],
@@ -36,7 +37,7 @@ const setup = async () => {
   }
   const link = await owner.mutation(api.api.share.enable, { eventId });
   const token = link.slice(link.indexOf("#") + 1);
-  return { t, eventId, owner, helper: as(helperId), viewer: as(viewerId), token };
+  return { t, eventId, owner, helper: await as(helperId), viewer: await as(viewerId), token };
 };
 
 type Caller = Awaited<ReturnType<typeof setup>>["owner"];

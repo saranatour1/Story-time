@@ -6,8 +6,8 @@ import aggregateTest from "@convex-dev/aggregate/test";
 import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import { AGGREGATES } from "../lib/aggregates";
 import { api } from "../_generated/api";
-import type { Id } from "../_generated/dataModel";
 import schema from "../schema";
+import { signInAs } from "./session.helper";
 
 const modules = import.meta.glob(["../**/*.ts", "../**/*.js", "!../**/*.test.ts"]);
 
@@ -21,8 +21,8 @@ const setup = async () => {
   for (const name of AGGREGATES) aggregateTest.register(t, name);
   const make = () => t.run((ctx) => ctx.db.insert("users", {}));
   const [ownerId, helperId, viewerId] = [await make(), await make(), await make()];
-  const as = (id: Id<"users">) => t.withIdentity({ subject: id });
-  const owner = as(ownerId);
+  const as = signInAs(t);
+  const owner = await as(ownerId);
   const eventId = await owner.mutation(api.api.events.createDraft, {});
   await t.run((ctx) =>
     ctx.db.insert("sessions", {
@@ -35,7 +35,7 @@ const setup = async () => {
   await t.run((ctx) =>
     ctx.db.insert("sessions", { eventId, userId: viewerId, grantedBy: ownerId, role: "viewer" }),
   );
-  return { t, eventId, ownerId, owner, helper: as(helperId), viewer: as(viewerId) };
+  return { t, eventId, ownerId, owner, helper: await as(helperId), viewer: await as(viewerId) };
 };
 
 describe("AI: ten uses a day per person, across every feature", () => {

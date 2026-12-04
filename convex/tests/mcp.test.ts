@@ -8,6 +8,7 @@ import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { AGGREGATES } from "../lib/aggregates";
 import schema from "../schema";
+import { signInAs } from "./session.helper";
 
 const modules = import.meta.glob(["../**/*.ts", "../**/*.js", "!../**/*.test.ts"]);
 
@@ -38,8 +39,8 @@ const setup = async () => {
     await make(),
     await make(),
   ];
-  const as = (id: Id<"users">) => t.withIdentity({ subject: id });
-  const owner = as(ownerId);
+  const as = signInAs(t);
+  const owner = await as(ownerId);
   const eventId = await owner.mutation(api.api.events.createDraft, {});
   for (const [userId, role] of [
     [helperId, "contributor"],
@@ -59,7 +60,12 @@ const setup = async () => {
   });
 
   const keyFor = async (userId: Id<"users">, scopes?: string[]) => {
-    const { apiKey } = await as(userId).action(api.api.mcp.createApiKey, { name: "test", scopes });
+    const { apiKey } = await (
+      await as(userId)
+    ).action(api.api.mcp.createApiKey, {
+      name: "test",
+      scopes,
+    });
     return apiKey;
   };
   const rpc = async (key: string | undefined, method: string, params?: unknown) => {
