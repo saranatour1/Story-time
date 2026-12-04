@@ -15,6 +15,7 @@ export const uploadBytes = new TableAggregate<{
   DataModel: DataModel;
   TableName: "media";
 }>(components.uploadBytes, {
+  name: undefined,
   namespace: (media) => media.uploaderId,
   sortKey: () => null,
   sumValue: (media) => (live(media) ? media.size + (media.thumbSize ?? 0) : 0),
@@ -28,6 +29,7 @@ export const eventMedia = new TableAggregate<{
   DataModel: DataModel;
   TableName: "media";
 }>(components.eventMedia, {
+  name: undefined,
   namespace: (media) => media.eventId ?? null,
   sortKey: (media) => {
     if (!live(media) || media.purpose !== undefined) return "other";
@@ -41,6 +43,7 @@ export const changeCounts = new TableAggregate<{
   DataModel: DataModel;
   TableName: "changes";
 }>(components.changeCounts, {
+  name: undefined,
   namespace: (change) => change.eventId,
   sortKey: (change) => {
     if (change.agent !== undefined) return "agents";
