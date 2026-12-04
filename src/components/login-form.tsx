@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { useConvexAuth } from "convex/react";
-import { useSignInAnonymously } from "@convex-dev/auth/methods/anonymous/react";
+import { ConvexError } from "convex/values";
 import { useSignInWithGithub } from "@convex-dev/auth/methods/github/react";
 import { useSignInWithGoogle } from "@convex-dev/auth/methods/google/react";
 import { type OauthFlowError, useOauth } from "@convex-dev/auth/methods/oauth/react";
@@ -12,9 +12,19 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 const FLOW_ERRORS: Record<OauthFlowError["error"], string> = {
   ACCESS_DENIED: "Sign-in was cancelled.",
   EXPIRED: "Sign-in took too long. Please try again.",
-  REJECTED: "Sign-in didn't complete. Please try again.",
   OTHER_ERROR: "Sign-in didn't complete. Please try again.",
   INVALID_FLOW: "Sign-in didn't complete. Please try again.",
+};
+
+const flowErrorText = (flowError: OauthFlowError): string => {
+  if (
+    flowError.error === "OTHER_ERROR" &&
+    flowError.cause instanceof ConvexError &&
+    typeof flowError.cause.data === "string"
+  ) {
+    return flowError.cause.data;
+  }
+  return FLOW_ERRORS[flowError.error];
 };
 
 export const LoginForm = ({
@@ -107,32 +117,11 @@ export const SignInButtons = ({
           Continue with GitHub
         </Button>
       </div>
-      {import.meta.env.DEV && (
-        <DevAnonymousSignIn className={prominent ? "self-start" : "self-center"} />
-      )}
       {showError && flowError !== null && (
         <p role="alert" className={cn("text-sm text-destructive", !prominent && "text-center")}>
-          {flowError.error === "REJECTED" && typeof flowError.data === "string"
-            ? flowError.data
-            : FLOW_ERRORS[flowError.error]}
+          {flowErrorText(flowError)}
         </p>
       )}
     </div>
-  );
-};
-
-const DevAnonymousSignIn = ({ className }: { className?: string }) => {
-  const { signIn } = useSignInAnonymously(authApi);
-  return (
-    <button
-      type="button"
-      className={cn(
-        "text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline",
-        className,
-      )}
-      onClick={() => void signIn().catch(() => {})}
-    >
-      Continue anonymously (dev only)
-    </button>
   );
 };

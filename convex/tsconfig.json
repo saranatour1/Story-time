@@ -7,6 +7,8 @@
     "skipLibCheck": true,
     "allowSyntheticDefaultImports": true,
     "types": ["node"],
+    // @convex-dev/auth/test ships as source that imports a .ts path.
+    "allowImportingTsExtensions": true,
 
     /* These compiler options are required by Convex */
     "target": "ESNext",

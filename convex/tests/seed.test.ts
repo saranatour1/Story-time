@@ -6,6 +6,7 @@ import { AGGREGATES } from "../lib/aggregates";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vite-plus/test";
 import { api, internal } from "../_generated/api";
 import schema from "../schema";
+import { signedIn } from "./session.helper";
 
 const modules = import.meta.glob(["../**/*.ts", "../**/*.js", "!../**/*.test.ts"]);
 
@@ -13,7 +14,6 @@ beforeAll(() => {
   process.env.ENCRYPTION_MASTER_KEY = btoa(String.fromCharCode(...new Uint8Array(32).fill(7)));
   process.env.CONVEX_DEPLOYMENT = "dev:test";
   delete process.env.CONVEX_SITE_URL;
-  delete process.env.CONVEX_CLOUD_URL;
 });
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -26,7 +26,7 @@ test("the Japan trip seeds a whole experience", async () => {
   const eventId = await t.mutation(internal.model.seed.japan, { userId });
   await t.finishAllScheduledFunctions(vi.runAllTimers);
 
-  const me = t.withIdentity({ subject: userId });
+  const me = await signedIn(t, userId);
   const event = await me.query(api.api.events.get, { eventId });
   expect(event).toMatchObject({
     title: "Spring in Japan",

@@ -9,6 +9,7 @@ import { api } from "../_generated/api";
 import { MAX_VOICE_BYTES } from "../lib/limits";
 import { rateLimiter } from "../lib/rateLimit";
 import schema from "../schema";
+import { signedIn } from "./session.helper";
 
 const modules = import.meta.glob(["../**/*.ts", "../**/*.js", "!../**/*.test.ts"]);
 
@@ -23,7 +24,7 @@ const setup = async () => {
   rateLimiterTest.register(t);
   for (const name of AGGREGATES) aggregateTest.register(t, name);
   const userId = await t.run((ctx) => ctx.db.insert("users", {}));
-  return { t, userId, person: t.withIdentity({ subject: userId }) };
+  return { t, userId, person: await signedIn(t, userId) };
 };
 
 describe("reading the gateway's reply", () => {

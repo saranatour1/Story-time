@@ -5,10 +5,10 @@ import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import { AGGREGATES } from "../lib/aggregates";
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 import { api, internal } from "../_generated/api";
-import type { Id } from "../_generated/dataModel";
 import { requireEventAccessFor } from "../lib/access";
 import { createMoment } from "../model/moments";
 import schema from "../schema";
+import { signInAs } from "./session.helper";
 
 const modules = import.meta.glob(["../**/*.ts", "../**/*.js", "!../**/*.test.ts"]);
 
@@ -29,8 +29,8 @@ const setup = async () => {
     await make("Vee"),
     await make("Stranger"),
   ];
-  const as = (id: Id<"users">) => t.withIdentity({ subject: id });
-  const owner = as(ownerId);
+  const as = signInAs(t);
+  const owner = await as(ownerId);
   const eventId = await owner.mutation(api.api.events.createDraft, {});
   await t.run((ctx) =>
     ctx.db.insert("sessions", {
@@ -48,9 +48,9 @@ const setup = async () => {
     eventId,
     ownerId,
     owner,
-    helper: as(helperId),
-    viewer: as(viewerId),
-    stranger: as(strangerId),
+    helper: await as(helperId),
+    viewer: await as(viewerId),
+    stranger: await as(strangerId),
   };
 };
 

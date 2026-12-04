@@ -6,6 +6,7 @@ import { AGGREGATES } from "../lib/aggregates";
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 import { api } from "../_generated/api";
 import schema from "../schema";
+import { signedIn } from "./session.helper";
 
 const modules = import.meta.glob(["../**/*.ts", "../**/*.js", "!../**/*.test.ts"]);
 
@@ -19,8 +20,8 @@ const setup = async () => {
   for (const name of AGGREGATES) aggregateTest.register(t, name);
   const ownerId = await t.run((ctx) => ctx.db.insert("users", {}));
   const otherId = await t.run((ctx) => ctx.db.insert("users", {}));
-  const owner = t.withIdentity({ subject: ownerId });
-  const other = t.withIdentity({ subject: otherId });
+  const owner = await signedIn(t, ownerId);
+  const other = await signedIn(t, otherId);
   const eventId = await owner.mutation(api.api.events.createDraft, {});
   const { mediaId, r2Key } = await owner.mutation(api.api.media.reserveUpload, {
     eventId,

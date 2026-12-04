@@ -9,6 +9,7 @@ import type { Id } from "../_generated/dataModel";
 import cloudflareEmailTest from "@sarant/cloudflare-email-component/test";
 import schema from "../schema";
 import { SHARE_EMAILS_PER_DAY } from "../lib/limits";
+import { signInAs } from "./session.helper";
 
 const modules = import.meta.glob(["../**/*.ts", "../**/*.js", "!../**/*.test.ts"]);
 
@@ -23,10 +24,10 @@ const setup = async () => {
   cloudflareEmailTest.register(t);
   const make = () => t.run((ctx) => ctx.db.insert("users", {}));
   const [ownerId, guestId] = [await make(), await make()];
-  const as = (id: Id<"users">) => t.withIdentity({ subject: id });
-  const owner = as(ownerId);
+  const as = signInAs(t);
+  const owner = await as(ownerId);
   const eventId = await owner.mutation(api.api.events.createDraft, {});
-  return { t, ownerId, owner, guest: as(guestId), eventId };
+  return { t, ownerId, owner, guest: await as(guestId), eventId };
 };
 
 type Owner = Awaited<ReturnType<typeof setup>>["owner"];
@@ -341,9 +342,8 @@ describe("share links", () => {
     expect(await t.query(api.api.share.get, { token })).toBeNull();
     expect(await guest.query(api.api.events.get, { eventId })).toBeNull();
     const again = {
-      provider: {
+      method: {
         name: "google" as const,
-        accountId: "new-login",
         profile: { id: "new-login", email: "a@b.co", emailVerified: true },
       },
     };
