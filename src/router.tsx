@@ -2,19 +2,21 @@ import { createRouter, Link, useRouter, type ErrorComponentProps } from "@tansta
 import {
   QueryClient,
   QueryClientProvider,
+  useQueryClient,
   type FetchQueryOptions,
   type QueryKey,
 } from "@tanstack/react-query";
 import { ConvexQueryClient } from "@convex-dev/react-query";
 import { ConvexReactClient, useConvexAuth } from "convex/react";
-import { ConvexAuthProvider } from "@convex-dev/auth/react";
+import { ConvexAuthProvider, useAuthActions } from "@convex-dev/auth/react";
+import { captureException } from "@databuddy/sdk";
 import { useEffect } from "react";
 import { authApi } from "@/lib/api";
 import { signInGate } from "@/lib/queries";
 import { routeTree } from "./routeTree.gen";
 import { Logo, LogoSplash } from "@/components/logo";
 import { Button } from "@/components/ui/button";
-import { errorMessage } from "@/lib/errors";
+import { errorKind, errorMessage } from "@/lib/errors";
 
 export type RouterContext = {
   queryClient: QueryClient;
@@ -89,20 +91,57 @@ const NotFound = () => {
   );
 };
 
+const isErrored = (q: { state: { status: string } }) => q.state.status === "error";
+
+// One screen for any error under a route. It says what happened when it can
+// (no access, deleted, signed out), and "Try again" really retries: a query
+// that failed stays failed in the cache, and react-query won't refetch it on
+// the next mount once it has thrown, so the failed queries are reset first.
 const RouteError = ({ error, reset }: ErrorComponentProps) => {
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const { signOut } = useAuthActions();
+  const kind = errorKind(error);
+
+  useEffect(() => {
+    // Lost access and deleted things are states, not bugs.
+    if (kind === "failed") captureException(error);
+  }, [error, kind]);
+
+  // Moving to another page also leaves this one fresh for when they come back.
+  useEffect(() => () => void queryClient.resetQueries({ predicate: isErrored }), [queryClient]);
+
+  const retry = () => {
+    void queryClient.resetQueries({ predicate: isErrored });
+    reset();
+    void router.invalidate();
+  };
+
+  if (kind === "no-access") {
+    return (
+      <Message title="You no longer have access to this experience">
+        <p className="text-muted-foreground">
+          It may have been deleted, or its owner stopped sharing it with you.
+        </p>
+        <Button asChild>
+          <Link to="/home">Your experiences</Link>
+        </Button>
+      </Message>
+    );
+  }
+  if (kind === "signed-out") {
+    return (
+      <Message title="Sign in again">
+        <p className="text-muted-foreground">Your session ended. Sign in to carry on.</p>
+        <Button onClick={() => void signOut()}>Sign in</Button>
+      </Message>
+    );
+  }
   return (
-    <Message title="Something went wrong">
+    <Message title={kind === "gone" ? "This is no longer here" : "Something went wrong"}>
       <p className="text-muted-foreground">{errorMessage(error)}</p>
       <div className="flex flex-wrap justify-center gap-2">
-        <Button
-          onClick={() => {
-            reset();
-            void router.invalidate();
-          }}
-        >
-          Try again
-        </Button>
+        <Button onClick={retry}>Try again</Button>
         <Button variant="outline" asChild>
           <Link to="/">Go home</Link>
         </Button>

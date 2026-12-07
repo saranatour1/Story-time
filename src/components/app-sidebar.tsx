@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRightIcon, HomeIcon, ListIcon, UsersIcon } from "lucide-react";
+import { ChevronRightIcon, GiftIcon, HomeIcon, ListIcon, UsersIcon } from "lucide-react";
 import { queries } from "@/lib/queries";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -92,6 +92,18 @@ export const AppSidebar = () => {
                 )}
               </SidebarMenuItem>
             </Collapsible>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                tooltip="Year unwrapped"
+                isActive={pathname === "/unwrapped"}
+              >
+                <Link to="/unwrapped" search={{}}>
+                  <GiftIcon />
+                  <span>Year unwrapped</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
 

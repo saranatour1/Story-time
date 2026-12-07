@@ -231,7 +231,7 @@ describe("collaboration", () => {
     const sessionId = await join(s, "viewer");
     await expect(
       s.guest.mutation(api.api.sessions.setRole, { sessionId, role: "owner" }),
-    ).rejects.toThrow(/Event not found/);
+    ).rejects.toThrow(/NOT_FOUND/);
 
     await s.owner.mutation(api.api.sessions.setRole, { sessionId, role: "owner" });
     expect((await s.guest.query(api.api.events.get, { eventId: s.eventId }))?.role).toBe("owner");

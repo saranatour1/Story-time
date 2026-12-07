@@ -36,10 +36,10 @@ describe("activity badge", () => {
     const { t, owner, viewer, stranger, eventId } = await setup();
     expect(await owner.query(api.api.changes.unreadCount, { eventId })).toBe(0);
     await expect(stranger.query(api.api.changes.unreadCount, { eventId })).rejects.toThrow(
-      /Event not found/,
+      /NOT_FOUND/,
     );
     await expect(viewer.query(api.api.changes.unreadCount, { eventId })).rejects.toThrow(
-      /Event not found/,
+      /NOT_FOUND/,
     );
 
     await owner.mutation(api.api.moments.create, {
@@ -66,7 +66,7 @@ describe("activity badge", () => {
 
     await expect(
       stranger.mutation(api.api.guestNotes.leave, { eventId, text: "Hello" }),
-    ).rejects.toThrow(/Event not found/);
+    ).rejects.toThrow(/NOT_FOUND/);
     await expect(
       viewer.mutation(api.api.guestNotes.leave, { eventId, text: "   " }),
     ).rejects.toThrow(/500/);

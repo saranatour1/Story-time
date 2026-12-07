@@ -20,9 +20,10 @@ What is next, in order. Done items move to `progress.md`.
 
 In this order. No feed, no like counts, no public profiles.
 
-1. **Guestbook** (medium). Built, as its own section (Guestbook in the sidebar). Still open: hiding a note (owner), and whether share-link readers may leave one.
-2. **On this day** (small). Home shows "A year ago today: Porto". The email is in: opt-in in Settings, a daily note that a memory is waiting, with a link and no note text. Open: the home card.
-3. **Photos with no signal** (medium to large). Install to the home screen; photos picked offline wait in a queue ("3 waiting") and upload when back online. A service worker on the existing `site.webmanifest`, an IndexedDB queue in `add-photos.ts`. Risks: iOS limits on installed web apps, storage quota.
+1. **Run without interruptions** (large, six small PRs): `plans/015-run-without-interruptions.md`. Step 1 (no dead ends) is done; Step 2 (deploys don't break open tabs) is next.
+2. **Guestbook** (medium). Built, as its own section (Guestbook in the sidebar). Still open: hiding a note (owner), and whether share-link readers may leave one.
+3. **On this day** (small). Home shows "A year ago today: Porto". The email is in: opt-in in Settings, a daily note that a memory is waiting, with a link and no note text. Open: the home card.
+4. **Photos with no signal** (medium to large). Install to the home screen; photos picked offline wait in a queue ("3 waiting") and upload when back online. A service worker on the existing `site.webmanifest`, an IndexedDB queue in `add-photos.ts`. Risks: iOS limits on installed web apps, storage quota.
 
 ## Later
 

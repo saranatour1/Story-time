@@ -5,7 +5,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { vGithubProfile } from "@convex-dev/auth/methods/github/server";
 import { vGoogleProfile } from "@convex-dev/auth/methods/google/server";
 import { calculateRateLimit, DAY } from "@convex-dev/rate-limiter";
-import { getUserId, requireUserId } from "../lib/access";
+import { getUserId, requireUserId, signedOut } from "../lib/access";
 import { MAX_EVENTS_PER_USER, MAX_LIVE_UPLOAD_BYTES } from "../lib/limits";
 import { rateLimiter } from "../lib/rateLimit";
 import { liveUploadBytes } from "./media";
@@ -139,7 +139,7 @@ const updateSettings = mutation({
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
     const user = await ctx.db.get("users", userId);
-    if (user === null) throw new Error("User not found");
+    if (user === null) signedOut();
     const patch: {
       displayName?: string;
       username?: string;
@@ -246,7 +246,7 @@ const resendEmailVerification = mutation({
   handler: async (ctx) => {
     const userId = await requireUserId(ctx);
     const user = await ctx.db.get("users", userId);
-    if (user === null) throw new Error("User not found");
+    if (user === null) signedOut();
     const to = user.pendingEmail ?? (user.emailVerified === true ? undefined : user.email);
     if (to === undefined) throw new ConvexError("There's no address waiting to be confirmed.");
     if (!emailConfigured()) return { emailed: false };
@@ -260,7 +260,7 @@ const setOnThisDay = mutation({
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
     const user = await ctx.db.get("users", userId);
-    if (user === null) throw new Error("User not found");
+    if (user === null) signedOut();
     if (args.on && user.emailVerified !== true) {
       throw new ConvexError("Confirm your email address first.");
     }

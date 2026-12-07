@@ -143,7 +143,7 @@ describe("access for a given person", () => {
       );
     await expect(check(ownerId)).resolves.toBe("owner");
     await expect(check(helperId)).resolves.toBe("contributor");
-    await expect(check(viewerId)).rejects.toThrow("Event not found");
-    await expect(check(strangerId)).rejects.toThrow("Event not found");
+    await expect(check(viewerId)).rejects.toThrow(/NOT_FOUND/);
+    await expect(check(strangerId)).rejects.toThrow(/NOT_FOUND/);
   });
 });

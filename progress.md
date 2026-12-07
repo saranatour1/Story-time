@@ -2,6 +2,14 @@
 
 What has landed, newest first. One line per change; the PR has the detail.
 
+## 2026-12-07
+
+- **No dead ends (reliability step 1).** Access checks throw `ConvexError`s with a code, `NOT_FOUND` ("Experience not found") or `UNAUTHENTICATED` ("Sign in to carry on."), so their text reaches production too; a signed-out caller now gets `UNAUTHENTICATED` from `requireEventAccess` instead of not-found. The error screen reads the code: lost access says "You no longer have access to this experience" with a link to your experiences, a deleted moment says it's gone, an ended session offers Sign in. "Try again" resets the failed queries first, so it really retries, and leaving the page resets them too. Unexpected errors go to Databuddy with `captureException`; lost access doesn't. When a session ends by itself (expired, or signed out in another tab), the page stays where it was with the sign-in card and a "You were signed out" toast, and signing in comes back to it; only the Sign out button (`useSignOut`) goes to the start page. Plan 015, step 1.
+
+## 2026-12-04
+
+- **Year unwrapped.** `/unwrapped?year=2026` plays a person's year across every experience they're on, one full-screen panel at a time, snapping as they scroll: moments, a day-by-day heatmap, the busiest month, top experiences, kilometres by way of travel, top places, every stop as a constellation, the biggest day, time of day, the people they were with, words and moods, first and last, and a summary card to share. Panels with nothing to say are left out. `unwrapped.year` reads only what the person may see (no archived moments, no hidden photos of others), decrypts places and notes on the server and sends back totals only. Home shows it from 1 December to 31 January, and it is in the sidebar all year. It is drawn with the app's own tokens and Card and Button, in light and dark: panels take the background, a muted step, or primary for the few big numbers.
+
 ## 2026-11-13
 
 - **The journal is gone**, and with it the locked PDF, stickers, link previews and the scrapbook fonts. Play and the share link open the story you scroll, as they did before the book; the film is still one tap away, unless the owner switched it off on the link. Nine packages left `package.json`. `journals` and `journalPages` left the schema; rows a deployment still has stay, unvalidated, until deleted in the dashboard, and so do sticker and PDF uploads (`tasks.md` has the clean-up).

@@ -12,9 +12,11 @@ import {
   assertNotArchived,
   getEventAccess,
   getUserId,
+  notFound,
   requireEventAccess,
   requireUserId,
   sharesExperience,
+  signedOut,
   withheld,
 } from "../lib/access";
 import { eventMedia, insertMedia, patchMedia, uploadBytes } from "../lib/aggregates";
@@ -315,7 +317,7 @@ const setAvatar = mutation({
       });
     }
     const user = await ctx.db.get("users", userId);
-    if (user === null) throw new Error("Not signed in");
+    if (user === null) signedOut();
     const previous = user.imageMediaId ?? null;
     await ctx.db.patch("users", userId, { imageMediaId: args.mediaId });
     return previous === args.mediaId ? null : previous;
@@ -327,7 +329,7 @@ const clearAvatar = mutation({
   handler: async (ctx) => {
     const userId = await requireUserId(ctx);
     const user = await ctx.db.get("users", userId);
-    if (user === null) throw new Error("Not signed in");
+    if (user === null) signedOut();
     const previous = user.imageMediaId ?? null;
     if (previous !== null) {
       await ctx.db.patch("users", userId, { imageMediaId: undefined });
@@ -371,7 +373,7 @@ const markDeleted = mutation({
     const userId = await requireUserId(ctx);
     const media = await ctx.db.get("media", args.mediaId);
     if (media === null || !(await deletableBy(ctx, userId, media))) {
-      throw new Error("Not found");
+      notFound("Upload not found");
     }
     await patchMedia(ctx, args.mediaId, { status: "deleted" });
     return null;

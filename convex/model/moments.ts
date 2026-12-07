@@ -8,6 +8,7 @@ import {
   denyAsNotFound,
   getEventAccessFor,
   mayChangeMoment,
+  notFound,
   type Reader,
   requireEventAccess,
   seesAllOf,
@@ -328,7 +329,7 @@ const update = mutation({
   args: { momentId: v.id("moments"), ...momentEdit },
   handler: async (ctx, args) => {
     const moment = await ctx.db.get("moments", args.momentId);
-    if (moment === null) throw new Error("Moment not found");
+    if (moment === null) notFound("Moment not found");
     const { userId, event, role } = await requireEventAccess(ctx, moment.eventId, "contributor");
     if (!mayChangeMoment(moment, userId, role)) {
       throw new ConvexError({
@@ -498,7 +499,7 @@ const remove = mutation({
   args: { momentId: v.id("moments") },
   handler: async (ctx, args) => {
     const moment = await ctx.db.get("moments", args.momentId);
-    if (moment === null) throw new Error("Moment not found");
+    if (moment === null) notFound("Moment not found");
     const { userId, event, role } = await requireEventAccess(ctx, moment.eventId, "contributor");
     if (!mayChangeMoment(moment, userId, role)) {
       throw new ConvexError({
@@ -518,7 +519,7 @@ const setArchived = mutation({
   args: { momentId: v.id("moments"), archived: v.boolean() },
   handler: async (ctx, args) => {
     const moment = await ctx.db.get("moments", args.momentId);
-    if (moment === null) throw new Error("Moment not found");
+    if (moment === null) notFound("Moment not found");
     const { userId, event, role } = await requireEventAccess(ctx, moment.eventId, "contributor");
     if (!mayChangeMoment(moment, userId, role)) {
       throw new ConvexError({
