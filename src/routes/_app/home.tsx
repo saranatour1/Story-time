@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { PlayIcon, PlusIcon } from "lucide-react";
+import { ChevronRightIcon, GiftIcon, PlayIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
@@ -12,11 +12,13 @@ import { EventActionsMenu } from "@/components/event/event-actions-menu";
 import { eventDates } from "@/components/event/event-dates";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TripCalendar } from "@/components/trip-calendar";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { errorMessage } from "@/lib/errors";
+import { inSeason, seasonYear } from "@/lib/unwrapped";
 import { cn } from "@/lib/utils";
 
 type Experience = FunctionReturnType<typeof api.events.listMine>[number];
@@ -93,6 +95,7 @@ const Home = () => {
           <PlusIcon /> New experience
         </Button>
       </header>
+      {inSeason(new Date()) && <UnwrappedBanner year={seasonYear(new Date())} />}
       <Tabs defaultValue="grid" className="gap-6">
         <TabsList>
           <TabsTrigger value="grid">Grid</TabsTrigger>
@@ -109,6 +112,33 @@ const Home = () => {
         </TabsContent>
       </Tabs>
     </div>
+  );
+};
+
+const UnwrappedBanner = ({ year }: { year: number }) => {
+  return (
+    <Card className="relative flex-row items-center gap-4 px-4 transition-shadow hover:shadow-md sm:px-5">
+      <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
+        <GiftIcon className="size-5" />
+      </span>
+      <CardHeader className="min-w-0 flex-1 px-0">
+        <CardTitle className="font-serif text-xl font-semibold">
+          <Link
+            to="/unwrapped"
+            search={{ year }}
+            data-track="unwrapped_opened"
+            data-from="home"
+            className="outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+          >
+            Your {year}, unwrapped
+          </Link>
+        </CardTitle>
+        <CardDescription>
+          Your moments, places and people of the year, one screen at a time.
+        </CardDescription>
+      </CardHeader>
+      <ChevronRightIcon aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+    </Card>
   );
 };
 

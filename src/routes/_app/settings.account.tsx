@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useAuthActions } from "@convex-dev/auth/react";
 import { useQuery } from "@tanstack/react-query";
 import { LogOutIcon } from "lucide-react";
 import { ConnectedAgents } from "@/components/settings/connected-agents";
@@ -7,7 +6,7 @@ import { SettingsBlock, SettingsPage } from "@/components/settings/section";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { queries } from "@/lib/queries";
-import { clearMediaCache } from "@/lib/use-media-url";
+import { useSignOut } from "@/hooks/use-sign-out";
 
 const bytes = (n: number) =>
   n >= 1024 ** 3 ? `${(n / 1024 ** 3).toFixed(1)} GB` : `${Math.round(n / 1024 ** 2)} MB`;
@@ -73,7 +72,7 @@ const Usage = () => {
 };
 
 const Account = () => {
-  const { signOut } = useAuthActions();
+  const signOut = useSignOut();
 
   return (
     <SettingsPage
@@ -97,13 +96,7 @@ const Account = () => {
           title="Signing in"
           description="You sign in with GitHub or Google, so there is no password to manage here."
         >
-          <Button
-            variant="outline"
-            onClick={() => {
-              clearMediaCache();
-              void signOut();
-            }}
-          >
+          <Button variant="outline" onClick={() => void signOut()}>
             <LogOutIcon /> Sign out
           </Button>
         </SettingsBlock>

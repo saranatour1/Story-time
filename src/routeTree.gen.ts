@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthDotmdRouteImport } from './routes/auth[.]md'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
+import { Route as UnwrappedRouteImport } from './routes/unwrapped'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as DotwellKnownApiCatalogRouteImport } from './routes/[.]well-known/api-catalog'
 import { Route as AppConnectRouteImport } from './routes/_app/connect'
@@ -50,6 +51,11 @@ const AuthDotmdRoute = AuthDotmdRouteImport.update({
 const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
   id: '/llms.txt',
   path: '/llms.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UnwrappedRoute = UnwrappedRouteImport.update({
+  id: '/unwrapped',
+  path: '/unwrapped',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerifyEmailRoute = VerifyEmailRouteImport.update({
@@ -152,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth.md': typeof AuthDotmdRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/unwrapped': typeof UnwrappedRoute
   '/verify-email': typeof VerifyEmailRoute
   '/.well-known/api-catalog': typeof DotwellKnownApiCatalogRoute
   '/connect': typeof AppConnectRoute
@@ -176,6 +183,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth.md': typeof AuthDotmdRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/unwrapped': typeof UnwrappedRoute
   '/verify-email': typeof VerifyEmailRoute
   '/.well-known/api-catalog': typeof DotwellKnownApiCatalogRoute
   '/connect': typeof AppConnectRoute
@@ -201,6 +209,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/auth.md': typeof AuthDotmdRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/unwrapped': typeof UnwrappedRoute
   '/verify-email': typeof VerifyEmailRoute
   '/.well-known/api-catalog': typeof DotwellKnownApiCatalogRoute
   '/_app/connect': typeof AppConnectRoute
@@ -227,6 +236,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth.md'
     | '/llms.txt'
+    | '/unwrapped'
     | '/verify-email'
     | '/.well-known/api-catalog'
     | '/connect'
@@ -251,6 +261,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth.md'
     | '/llms.txt'
+    | '/unwrapped'
     | '/verify-email'
     | '/.well-known/api-catalog'
     | '/connect'
@@ -275,6 +286,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/auth.md'
     | '/llms.txt'
+    | '/unwrapped'
     | '/verify-email'
     | '/.well-known/api-catalog'
     | '/_app/connect'
@@ -301,6 +313,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   AuthDotmdRoute: typeof AuthDotmdRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
+  UnwrappedRoute: typeof UnwrappedRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   DotwellKnownApiCatalogRoute: typeof DotwellKnownApiCatalogRoute
   ApiUploadRoute: typeof ApiUploadRoute
@@ -340,6 +353,13 @@ declare module '@tanstack/react-router' {
       path: '/llms.txt'
       fullPath: '/llms.txt'
       preLoaderRoute: typeof LlmsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/unwrapped': {
+      id: '/unwrapped'
+      path: '/unwrapped'
+      fullPath: '/unwrapped'
+      preLoaderRoute: typeof UnwrappedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verify-email': {
@@ -521,6 +541,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   AuthDotmdRoute: AuthDotmdRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
+  UnwrappedRoute: UnwrappedRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   DotwellKnownApiCatalogRoute: DotwellKnownApiCatalogRoute,
   ApiUploadRoute: ApiUploadRoute,

@@ -19,6 +19,7 @@ import type * as api_media from "../api/media.js";
 import type * as api_moments from "../api/moments.js";
 import type * as api_sessions from "../api/sessions.js";
 import type * as api_share from "../api/share.js";
+import type * as api_unwrapped from "../api/unwrapped.js";
 import type * as api_users from "../api/users.js";
 import type * as auth from "../auth.js";
 import type * as crons from "../crons.js";
@@ -38,6 +39,7 @@ import type * as lib_limits from "../lib/limits.js";
 import type * as lib_monthDay from "../lib/monthDay.js";
 import type * as lib_profile from "../lib/profile.js";
 import type * as lib_rateLimit from "../lib/rateLimit.js";
+import type * as lib_unwrapped from "../lib/unwrapped.js";
 import type * as model_ai_command from "../model/ai/command.js";
 import type * as model_ai_voice from "../model/ai/voice.js";
 import type * as model_changes from "../model/changes.js";
@@ -53,6 +55,7 @@ import type * as model_onThisDay from "../model/onThisDay.js";
 import type * as model_seed from "../model/seed.js";
 import type * as model_sessions from "../model/sessions.js";
 import type * as model_share from "../model/share.js";
+import type * as model_unwrapped from "../model/unwrapped.js";
 import type * as model_users from "../model/users.js";
 
 import type {
@@ -73,6 +76,7 @@ declare const fullApi: ApiFromModules<{
   "api/moments": typeof api_moments;
   "api/sessions": typeof api_sessions;
   "api/share": typeof api_share;
+  "api/unwrapped": typeof api_unwrapped;
   "api/users": typeof api_users;
   auth: typeof auth;
   crons: typeof crons;
@@ -92,6 +96,7 @@ declare const fullApi: ApiFromModules<{
   "lib/monthDay": typeof lib_monthDay;
   "lib/profile": typeof lib_profile;
   "lib/rateLimit": typeof lib_rateLimit;
+  "lib/unwrapped": typeof lib_unwrapped;
   "model/ai/command": typeof model_ai_command;
   "model/ai/voice": typeof model_ai_voice;
   "model/changes": typeof model_changes;
@@ -107,6 +112,7 @@ declare const fullApi: ApiFromModules<{
   "model/seed": typeof model_seed;
   "model/sessions": typeof model_sessions;
   "model/share": typeof model_share;
+  "model/unwrapped": typeof model_unwrapped;
   "model/users": typeof model_users;
 }>;
 

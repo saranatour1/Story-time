@@ -23,9 +23,19 @@ export const isBlocked = async (ctx: Ctx, userId: Id<"users">): Promise<boolean>
   return (await ctx.db.get("users", userId))?.blockedAt !== undefined;
 };
 
+// The app reads these two codes to show the sign-in card, or "you no longer
+// have access", where the page was. Their messages reach production too.
+export const signedOut: () => never = () => {
+  throw new ConvexError({ code: "UNAUTHENTICATED", message: "Sign in to carry on." });
+};
+
+export const notFound: (message: string) => never = (message) => {
+  throw new ConvexError({ code: "NOT_FOUND", message });
+};
+
 export const requireUserId = async (ctx: Ctx): Promise<Id<"users">> => {
   const userId = await getUserId(ctx);
-  if (userId === null) throw new Error("Not signed in");
+  if (userId === null) signedOut();
   return userId;
 };
 
@@ -56,9 +66,9 @@ export const getEventAccess = async (ctx: Ctx, eventId: Id<"events">) => {
   return getEventAccessFor(ctx, userId, eventId);
 };
 
-export const denyAsNotFound: () => never = () => {
-  throw new Error("Event not found");
-};
+// One answer for "no such experience" and "not yours to see", so an id can't
+// be probed.
+export const denyAsNotFound: () => never = () => notFound("Experience not found");
 
 const allowOrNotFound = <T extends { role: EventRole }>(access: T | null, min: EventRole): T => {
   if (access === null || RANK[access.role] < RANK[min]) denyAsNotFound();
@@ -75,7 +85,8 @@ export const requireEventAccessFor = async (
 };
 
 export const requireEventAccess = async (ctx: Ctx, eventId: Id<"events">, min: EventRole) => {
-  return allowOrNotFound(await getEventAccess(ctx, eventId), min);
+  const userId = await requireUserId(ctx);
+  return allowOrNotFound(await getEventAccessFor(ctx, userId, eventId), min);
 };
 
 export const mayChangeMoment = (

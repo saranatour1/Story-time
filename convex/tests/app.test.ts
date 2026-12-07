@@ -229,11 +229,11 @@ describe("access and revoke", () => {
       return id;
     });
     await expect(stranger.mutation(api.api.sessions.revoke, { sessionId })).rejects.toThrow(
-      "Event not found",
+      /NOT_FOUND/,
     );
     await expect(
       stranger.mutation(api.api.sessions.revoke, { sessionId: missing }),
-    ).rejects.toThrow("Event not found");
+    ).rejects.toThrow(/NOT_FOUND/);
     expect((await t.run((ctx) => ctx.db.get("sessions", sessionId)))?.revokedAt).toBeUndefined();
   });
 

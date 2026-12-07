@@ -161,10 +161,8 @@ describe("share links", () => {
 
   test("only the owner can switch a link on, and archived experiences can't", async () => {
     const { owner, guest, eventId } = await setup();
-    await expect(guest.mutation(api.api.share.enable, { eventId })).rejects.toThrow(
-      /Event not found/,
-    );
-    await expect(guest.query(api.api.share.link, { eventId })).rejects.toThrow(/Event not found/);
+    await expect(guest.mutation(api.api.share.enable, { eventId })).rejects.toThrow(/NOT_FOUND/);
+    await expect(guest.query(api.api.share.link, { eventId })).rejects.toThrow(/NOT_FOUND/);
 
     await owner.mutation(api.api.events.update, { eventId, status: "archived" });
     await expect(owner.mutation(api.api.share.enable, { eventId })).rejects.toThrow(/ARCHIVED/);
@@ -201,7 +199,7 @@ describe("share links", () => {
     expect((await owner.query(api.api.share.shown, { eventId })).photos).toBe(true);
     await expect(
       guest.mutation(api.api.share.setShown, { eventId, part: "photos", show: false }),
-    ).rejects.toThrow(/Event not found/);
+    ).rejects.toThrow(/NOT_FOUND/);
     const link = await owner.mutation(api.api.share.enable, { eventId });
     const token = tokenOf(link);
     expect(JSON.stringify(await t.query(api.api.share.get, { token }))).toContain(photo);
@@ -237,7 +235,7 @@ describe("share links", () => {
     await expect(send("not-an-email")).rejects.toThrow(/Enter a valid email/);
     await expect(
       guest.mutation(api.api.share.emailLink, { eventId, to: "friend@example.com" }),
-    ).rejects.toThrow(/Event not found/);
+    ).rejects.toThrow(/NOT_FOUND/);
     expect((await send("friend@example.com")).emailed).toBe(false);
 
     const cf = { CF_ACCOUNT_ID: "acct", CF_EMAIL_TOKEN: "token", EMAIL_FROM: "a@example.com" };
@@ -305,7 +303,7 @@ describe("share links", () => {
 
     await expect(
       guest.mutation(api.api.share.setShown, { eventId, part: "film", show: false }),
-    ).rejects.toThrow(/Event not found/);
+    ).rejects.toThrow(/NOT_FOUND/);
     await owner.mutation(api.api.share.setShown, { eventId, part: "film", show: false });
     expect(await owner.query(api.api.share.shown, { eventId })).toEqual({
       photos: true,

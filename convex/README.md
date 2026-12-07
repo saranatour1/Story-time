@@ -71,7 +71,7 @@ use `usePaginatedQuery` from `convex/react`.
 
 `api/changes.ts`, `api/events.ts`, `api/guestNotes.ts`, `api/invites.ts`,
 `api/mcp.ts`, `api/media.ts`, `api/moments.ts`, `api/sessions.ts`, `api/share.ts`,
-`api/users.ts`, `api/ai/command.ts`, `api/ai/voice.ts`. Each re-exports
+`api/unwrapped.ts`, `api/users.ts`, `api/ai/command.ts`, `api/ai/voice.ts`. Each re-exports
 the `…Api` object of the `model/` file with the same path.
 
 ### model/
@@ -89,6 +89,7 @@ the `…Api` object of the `model/` file with the same path.
 | `model/changes.ts`    | The Activity log, and its unread count.                                                                                                |
 | `model/guestNotes.ts` | The guestbook invited people sign.                                                                                                     |
 | `model/onThisDay.ts`  | The daily "a memory is waiting" email (opt-in).                                                                                        |
+| `model/unwrapped.ts`  | A person's year unwrapped: every experience they're on, read for one year and added up (`lib/unwrapped.ts` does the adding).           |
 | `model/migrations.ts` | One-off data migrations, run from the CLI.                                                                                             |
 | `model/seed.ts`       | Dev only: `pnpm exec convex run model/seed:japan '{"userId":"..."}'`, a ten-day demo trip. Refuses production.                         |
 | `model/ai/command.ts` | The box: a sentence becomes a plan to add, change or remove moments.                                                                   |
@@ -112,5 +113,6 @@ the `…Api` object of the `model/` file with the same path.
 | `lib/monthDay.ts`     | A moment's month and day, where it happened.                                                                                               |
 | `lib/profile.ts`      | Cleaning profile fields.                                                                                                                   |
 | `lib/rateLimit.ts`    | Per-person rate limits.                                                                                                                    |
+| `lib/unwrapped.ts`    | What a year of moments adds up to: days, months, hours, distance by transport, top places, people and moods.                               |
 | `lib/ai/generate.ts`  | Structured output from Haiku, with a JSON fallback.                                                                                        |
 | `lib/ai/models.ts`    | Which models the box and voice use.                                                                                                        |

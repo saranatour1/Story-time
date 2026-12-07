@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useAuthActions } from "@convex-dev/auth/react";
 import { ChevronsUpDownIcon, LogOutIcon, SettingsIcon } from "lucide-react";
 import { queries } from "@/lib/queries";
 import {
@@ -14,11 +13,11 @@ import {
 import { SidebarMenuButton, useSidebar } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/user-avatar";
-import { clearMediaCache } from "@/lib/use-media-url";
+import { useSignOut } from "@/hooks/use-sign-out";
 
 export const UserMenu = () => {
   const { data: user } = useQuery(queries.users.getCurrentUser());
-  const { signOut } = useAuthActions();
+  const signOut = useSignOut();
   const { isMobile } = useSidebar();
 
   const name = user?.displayName?.trim() || user?.username || "Anonymous";
@@ -62,12 +61,7 @@ export const UserMenu = () => {
             <SettingsIcon /> Settings
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem
-          onSelect={() => {
-            clearMediaCache();
-            void signOut();
-          }}
-        >
+        <DropdownMenuItem onSelect={() => void signOut()}>
           <LogOutIcon /> Sign out
         </DropdownMenuItem>
       </DropdownMenuContent>

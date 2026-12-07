@@ -38,6 +38,9 @@ export const queries = {
     link: (args: Args<typeof api.share.link>) => convexQuery(api.share.link, args),
     shown: (args: Args<typeof api.share.shown>) => convexQuery(api.share.shown, args),
   },
+  unwrapped: {
+    year: (args: Args<typeof api.unwrapped.year>) => convexQuery(api.unwrapped.year, args),
+  },
   users: {
     getCurrentUser: (args: Args<typeof api.users.getCurrentUser> = {}) =>
       convexQuery(api.users.getCurrentUser, args),

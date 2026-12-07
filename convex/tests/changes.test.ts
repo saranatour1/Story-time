@@ -112,9 +112,9 @@ describe("only the owner reads the log", () => {
         eventId,
         paginationOpts: { numItems: 5, cursor: null },
       });
-    await expect(read(helper)).rejects.toThrow("Event not found");
-    await expect(read(viewer)).rejects.toThrow("Event not found");
-    await expect(read(stranger)).rejects.toThrow("Event not found");
+    await expect(read(helper)).rejects.toThrow(/NOT_FOUND/);
+    await expect(read(viewer)).rejects.toThrow(/NOT_FOUND/);
+    await expect(read(stranger)).rejects.toThrow(/NOT_FOUND/);
     await expect(read(owner)).resolves.toMatchObject({ page: expect.any(Array) });
   });
 });
@@ -149,8 +149,6 @@ describe("activity counts", () => {
       system: 2,
     });
     expect(counts.people + counts.agents + counts.system).toBe(counts.everyone);
-    await expect(helper.query(api.api.changes.counts, { eventId })).rejects.toThrow(
-      "Event not found",
-    );
+    await expect(helper.query(api.api.changes.counts, { eventId })).rejects.toThrow(/NOT_FOUND/);
   });
 });
